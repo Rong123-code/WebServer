@@ -168,31 +168,31 @@ close 关闭连接
 cd ~/projects/WebServer
 ```
 
-编译：
+### 1. 编译项目
 
 ```bash
 make
 ```
 
-清理：
+### 2. 清理编译文件
 
 ```bash
 make clean
 ```
 
-运行：
+### 3. 运行服务器
 
 ```bash
 ./webserver
 ```
 
-如果运行成功，会看到：
+如果运行成功，终端会看到类似输出：
 
 ```text
 WebServer start at port 8080
 ```
 
----
+说明服务器已经成功启动，并监听在 `8080` 端口。
 
 ## 七、访问测试
 
