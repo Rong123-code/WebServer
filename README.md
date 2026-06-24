@@ -65,3 +65,242 @@ WebServer/
 │   └── ThreadPool.h
 └── www/
     └── index.html
+    
+
+```
+
+---
+    
+## 五、模块说明
+
+### 1. main.cpp
+
+程序入口，负责创建 `WebServer` 对象并启动服务器。
+
+```cpp
+#include "server/WebServer.h"
+
+int main()
+{
+    WebServer server(8080, 4);
+    server.start();
+
+    return 0;
+}
+```
+
+### 2. WebServer
+
+负责服务器整体流程，包括：
+
+- 创建监听 socket
+- 绑定端口
+- 开始监听
+- 设置非阻塞
+- 注册 epoll 事件
+- 处理新连接
+- 将客户端请求任务提交给线程池
+
+### 3. Epoller
+
+对 Linux epoll 进行封装，包括：
+
+- `epoll_create`
+- `epoll_ctl` 添加事件
+- `epoll_ctl` 修改事件
+- `epoll_ctl` 删除事件
+- `epoll_wait` 等待事件
+
+### 4. HttpRequest
+
+负责解析 HTTP 请求行。
+
+例如将：
+
+```http
+GET /index.html HTTP/1.1
+```
+
+解析为：
+
+```text
+method  = GET
+url     = /index.html
+version = HTTP/1.1
+```
+
+### 5. HttpResponse
+
+负责根据请求生成 HTTP 响应，支持：
+
+- 200 OK
+- 403 Forbidden
+- 404 Not Found
+- 405 Method Not Allowed
+
+同时会根据文件后缀设置对应的 `Content-Type`。
+
+### 6. HttpConnection
+
+负责处理一个客户端连接的完整请求响应流程：
+
+```text
+recv 读取请求
+HttpRequest 解析请求
+HttpResponse 生成响应
+sendAll 完整发送响应
+close 关闭连接
+```
+
+### 7. ThreadPool
+
+线程池模块负责管理工作线程和任务队列。
+
+主线程只负责监听事件，具体请求处理交给线程池中的工作线程完成。
+
+---
+
+## 六、编译方式
+
+进入项目根目录：
+
+```bash
+cd ~/projects/WebServer
+```
+
+编译：
+
+```bash
+make
+```
+
+清理：
+
+```bash
+make clean
+```
+
+运行：
+
+```bash
+./webserver
+```
+
+如果运行成功，会看到：
+
+```text
+WebServer start at port 8080
+```
+
+---
+
+## 七、访问测试
+
+### 1. curl 测试首页
+
+```bash
+curl http://127.0.0.1:8080/
+```
+
+预期返回：
+
+```html
+<!DOCTYPE html>
+<html>
+...
+</html>
+```
+
+### 2. curl 测试 index.html
+
+```bash
+curl http://127.0.0.1:8080/index.html
+```
+
+### 3. curl 测试 404
+
+```bash
+curl http://127.0.0.1:8080/abc.html
+```
+
+预期返回：
+
+```html
+<h1>404 Not Found</h1>
+```
+
+### 4. 浏览器访问
+
+如果服务器运行在虚拟机中，可以在 Windows 浏览器访问：
+
+```text
+http://虚拟机IP:8080/
+```
+
+例如：
+
+```text
+http://192.168.110.128:8080/
+```
+
+---
+
+## 八、并发压测
+
+安装 ab 工具：
+
+```bash
+sudo apt install apache2-utils -y
+```
+
+压测命令：
+
+```bash
+ab -n 1000 -c 100 http://127.0.0.1:8080/
+```
+
+参数说明：
+
+```text
+-n 1000：总请求数 1000
+-c 100：并发数 100
+```
+
+测试结果示例：
+
+```text
+Concurrency Level:      100
+Complete requests:      1000
+Failed requests:        0
+Requests per second:    6821.84 [#/sec]
+Time per request:       14.659 [ms]
+```
+
+说明服务器在 100 并发、1000 请求下能够稳定处理请求，失败请求数为 0。
+
+---
+
+## 九、项目亮点
+
+1. 基于 epoll 实现 IO 多路复用，提高多连接管理效率。
+2. 使用非阻塞 IO，避免单个连接阻塞服务器。
+3. 使用线程池处理客户端请求，减少频繁创建和销毁线程的开销。
+4. 按模块封装 `Epoller`、`HttpRequest`、`HttpResponse`、`HttpConnection`、`WebServer`，提高代码可维护性。
+5. 实现基础 HTTP GET 请求解析和静态资源访问。
+6. 支持 ab 工具并发压测，具备一定并发处理能力。
+
+---
+
+## 十、当前不足与后续优化
+
+当前版本主要用于学习 Linux 网络编程和 Web 服务器基本原理，仍有以下可优化点：
+
+- 暂未实现 keep-alive 长连接
+- 暂未实现完整 HTTP 请求头解析
+- 暂未实现 POST 请求处理
+- 暂未使用 mmap 或 sendfile 优化大文件发送
+- 暂未实现日志系统
+- 暂未实现定时器处理超时连接
+- 暂未实现 EPOLLONESHOT 复用长连接场景
+
+后续可以继续优化为更完整的高性能 Web 服务器。
